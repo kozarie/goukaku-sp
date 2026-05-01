@@ -1,0 +1,1609 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#0e0e0e">
+<title>合格スケジューラー</title>
+<style>
+  :root {
+    --primary: #f5c518;
+    --primary-light: #1e1800;
+    --primary-dark: #d4a800;
+    --success: #22c55e;
+    --success-light: #0a1f0a;
+    --warning: #f59e0b;
+    --warning-light: #1c1000;
+    --danger: #ef4444;
+    --danger-light: #2d0000;
+    --gray-50: #1a1a1a;
+    --gray-100: #242424;
+    --gray-200: #303030;
+    --gray-300: #444444;
+    --gray-400: #666666;
+    --gray-500: #999999;
+    --gray-700: #cccccc;
+    --gray-900: #f0f0f0;
+    --font-base: 17px;
+    --font-sm: 14px;
+    --font-lg: 20px;
+    --font-xl: 24px;
+    --radius: 12px;
+    --shadow: 0 2px 16px rgba(0,0,0,0.5);
+    --tap: 48px;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html { font-size: var(--font-base); -webkit-text-size-adjust: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Yu Gothic UI', sans-serif;
+    background: #0e0e0e;
+    color: var(--gray-900);
+    min-height: 100vh;
+    padding-bottom: 80px;
+    line-height: 1.6;
+  }
+
+  /* ヘッダー */
+  .app-header {
+    background: #111111;
+    color: var(--gray-900);
+    padding: 16px 20px 12px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    border-bottom: 2px solid var(--primary);
+    box-shadow: 0 2px 16px rgba(0,0,0,0.6);
+  }
+  .app-header h1 { font-size: var(--font-lg); font-weight: 700; }
+  .app-header .subtitle { font-size: var(--font-sm); opacity: 0.85; margin-top: 2px; }
+  .exam-countdown {
+    background: rgba(245,197,24,0.15);
+    border: 1px solid rgba(245,197,24,0.4);
+    border-radius: 8px;
+    padding: 6px 12px;
+    margin-top: 8px;
+    font-size: var(--font-sm);
+    font-weight: 600;
+    color: var(--primary);
+  }
+
+  /* ページ */
+  .page { display: none; padding: 16px 16px 0; }
+  .page.active { display: block; }
+
+  /* カード */
+  .card {
+    background: var(--gray-50);
+    border-radius: var(--radius);
+    padding: 18px;
+    margin-bottom: 14px;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--gray-200);
+  }
+  .card-title {
+    font-size: var(--font-base);
+    font-weight: 700;
+    color: var(--gray-700);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-title .icon { font-size: 20px; }
+
+  /* ストリーク */
+  .streak-block {
+    background: linear-gradient(135deg, #1a1400 0%, #0e0c00 100%);
+    border: 1px solid rgba(245,197,24,0.3);
+    color: var(--gray-900);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 4px 24px rgba(245,197,24,0.1);
+  }
+  .streak-number { color: var(--primary) !important; }
+  .streak-number { font-size: 52px; font-weight: 900; line-height: 1; }
+  .streak-label { font-size: var(--font-sm); opacity: 0.9; margin-top: 2px; }
+  .streak-freeze-btn {
+    background: rgba(255,255,255,0.25);
+    border: 2px solid rgba(255,255,255,0.5);
+    color: white;
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    min-height: var(--tap);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    line-height: 1.3;
+  }
+
+  /* 昨日のリマインド */
+  .yesterday-remind {
+    background: var(--primary-light);
+    border-left: 4px solid var(--primary);
+    border-radius: 0 var(--radius) var(--radius) 0;
+    padding: 14px 16px;
+    margin-bottom: 14px;
+    font-size: var(--font-sm);
+  }
+  .yesterday-remind .remind-title { font-weight: 700; color: var(--primary-dark); margin-bottom: 6px; font-size: var(--font-base); }
+
+  /* 今日の記録フォーム */
+  .subject-selector {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .subject-btn {
+    background: var(--gray-100);
+    border: 2px solid transparent;
+    border-radius: 10px;
+    padding: 12px 10px;
+    font-size: var(--font-sm);
+    font-weight: 600;
+    color: var(--gray-700);
+    cursor: pointer;
+    min-height: var(--tap);
+    transition: all 0.15s;
+    text-align: center;
+  }
+  .subject-btn.active {
+    background: var(--primary-light);
+    border-color: var(--primary);
+    color: var(--primary-dark);
+  }
+  .time-input-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .time-input-row label { font-size: var(--font-sm); color: var(--gray-700); font-weight: 600; white-space: nowrap; }
+  .time-stepper {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    border: 2px solid var(--gray-200);
+    border-radius: 10px;
+    overflow: hidden;
+    flex: 1;
+  }
+  .step-btn {
+    background: var(--gray-100);
+    border: none;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--gray-700);
+    cursor: pointer;
+    min-height: var(--tap);
+    min-width: var(--tap);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.1s;
+  }
+  .step-btn:active { background: var(--gray-200); }
+  .step-value {
+    flex: 1;
+    text-align: center;
+    font-size: var(--font-lg);
+    font-weight: 700;
+    color: var(--primary);
+    border: none;
+    outline: none;
+    padding: 0 8px;
+    background: var(--gray-100);
+    min-height: var(--tap);
+    line-height: var(--tap);
+  }
+  .unit-label { font-size: var(--font-sm); color: var(--gray-500); }
+  .memo-input {
+    width: 100%;
+    border: 2px solid var(--gray-200);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: var(--font-base);
+    font-family: inherit;
+    color: var(--gray-900);
+    background: var(--gray-100);
+    resize: none;
+    min-height: 60px;
+    margin-bottom: 14px;
+    transition: border-color 0.15s;
+  }
+  .memo-input:focus { border-color: var(--primary); outline: none; }
+  .record-btn {
+    width: 100%;
+    background: var(--primary);
+    color: #000;
+    border: none;
+    border-radius: 12px;
+    padding: 16px;
+    font-size: var(--font-lg);
+    font-weight: 900;
+    cursor: pointer;
+    min-height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: background 0.15s, transform 0.1s;
+    box-shadow: 0 4px 20px rgba(245,197,24,0.35);
+  }
+  .record-btn:active { background: var(--primary-dark); transform: scale(0.98); }
+
+  /* 科目2段階セレクター */
+  .category-tabs {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    margin-bottom: 12px;
+    padding-bottom: 2px;
+  }
+  .category-tabs::-webkit-scrollbar { display: none; }
+  .cat-tab {
+    background: var(--gray-100);
+    border: 2px solid transparent;
+    border-radius: 20px;
+    padding: 8px 14px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--gray-500);
+    cursor: pointer;
+    white-space: nowrap;
+    min-height: 40px;
+    transition: all 0.15s;
+    flex-shrink: 0;
+  }
+  .cat-tab.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: white;
+  }
+  .topic-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-bottom: 14px;
+  }
+  .topic-chip {
+    background: var(--gray-50);
+    border: 2px solid var(--gray-200);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--gray-700);
+    cursor: pointer;
+    min-height: 40px;
+    transition: all 0.15s;
+    line-height: 1.3;
+    position: relative;
+  }
+  .topic-chip.active {
+    background: var(--primary-light);
+    border-color: var(--primary);
+    color: var(--primary-dark);
+  }
+  .topic-chip.done {
+    background: #0a1f0a;
+    border-color: #22c55e;
+    color: #86efac;
+  }
+  .topic-chip.done::after {
+    content: ' ✓';
+    font-weight: 900;
+    color: #22c55e;
+  }
+  .topic-chip.done.active {
+    background: #0d2e0d;
+    border-color: #16a34a;
+    color: #bbf7d0;
+  }
+  .chip-stamp {
+    position: absolute;
+    top: -9px;
+    right: -9px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #1a1a1a;
+    border: 1.5px solid var(--gray-300);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    line-height: 1;
+    cursor: pointer;
+    z-index: 2;
+    transition: transform 0.15s;
+  }
+  .chip-stamp:active { transform: scale(0.85); }
+  .chip-stamp.stamp-empty {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--gray-300);
+    border-style: dashed;
+    opacity: 0.6;
+  }
+  .chip-stamp.stamp-review { border-color: #f59e0b; background: #1c1000; }
+  .chip-stamp.stamp-perfect { border-color: #ec4899; background: #1a0014; }
+  .selected-topic-display {
+    background: var(--gray-50);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: var(--font-sm);
+    color: var(--gray-500);
+    margin-bottom: 14px;
+  }
+  .selected-topic-display strong { color: var(--primary-dark); }
+
+  /* 今日のログ */
+  .log-list { list-style: none; }
+  .log-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--gray-100);
+  }
+  .log-item:last-child { border-bottom: none; padding-bottom: 0; }
+  .log-subject-badge {
+    background: var(--primary-light);
+    color: var(--primary-dark);
+    border-radius: 8px;
+    padding: 4px 10px;
+    font-size: var(--font-sm);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .log-time { font-size: var(--font-lg); font-weight: 700; color: var(--primary); white-space: nowrap; }
+  .log-memo { font-size: var(--font-sm); color: var(--gray-500); flex: 1; }
+  .log-delete { background: none; border: none; color: var(--gray-300); font-size: 20px; cursor: pointer; min-width: 36px; min-height: 36px; }
+
+  /* 週次目標 */
+  .goal-progress-wrap { margin-bottom: 16px; }
+  .goal-label-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 8px;
+  }
+  .goal-label { font-size: var(--font-sm); color: var(--gray-700); font-weight: 600; }
+  .goal-value { font-size: var(--font-lg); font-weight: 700; color: var(--primary); }
+  .progress-bar-bg {
+    background: var(--gray-100);
+    border-radius: 999px;
+    height: 14px;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--primary) 0%, #ff8c00 100%);
+    transition: width 0.5s cubic-bezier(0.4,0,0.2,1);
+    min-width: 4px;
+  }
+  .progress-bar-fill.over { background: linear-gradient(90deg, var(--success) 0%, #15803d 100%); }
+  .goal-set-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 16px;
+  }
+  .goal-set-row label { font-size: var(--font-sm); color: var(--gray-700); font-weight: 600; white-space: nowrap; }
+  .goal-input {
+    flex: 1;
+    border: 2px solid var(--gray-200);
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: var(--font-base);
+    font-weight: 700;
+    color: var(--gray-900);
+    background: var(--gray-100);
+    outline: none;
+    transition: border-color 0.15s;
+    min-height: var(--tap);
+  }
+  .goal-input:focus { border-color: var(--primary); }
+  .goal-save-btn {
+    background: var(--primary);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    padding: 0 20px;
+    font-size: var(--font-base);
+    font-weight: 700;
+    cursor: pointer;
+    min-height: var(--tap);
+    white-space: nowrap;
+    transition: background 0.15s;
+  }
+  .goal-save-btn:active { background: var(--primary-dark); }
+
+  /* 科目別グラフ */
+  .subject-bars { }
+  .subject-bar-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .subject-bar-row:last-child { margin-bottom: 0; }
+  .subject-bar-name { font-size: var(--font-sm); color: var(--gray-700); font-weight: 600; width: 90px; flex-shrink: 0; }
+  .subject-bar-track {
+    flex: 1;
+    background: var(--gray-100);
+    border-radius: 999px;
+    height: 12px;
+    overflow: hidden;
+  }
+  .subject-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.4s;
+  }
+  .subject-bar-hours { font-size: var(--font-sm); color: var(--gray-500); width: 42px; text-align: right; flex-shrink: 0; }
+
+  /* 週間カレンダー */
+  .week-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 6px;
+    margin-top: 4px;
+  }
+  .week-day {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  .week-day-label { font-size: 11px; color: var(--gray-500); font-weight: 600; }
+  .week-day-cell {
+    width: 100%;
+    aspect-ratio: 1;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    color: white;
+  }
+  .wdc-0 { background: var(--gray-100); color: var(--gray-400); }
+  .wdc-1 { background: #1e1600; color: #a07800; }
+  .wdc-2 { background: #2a1e00; color: #c99000; }
+  .wdc-3 { background: #3a2b00; color: #e0a800; }
+  .wdc-4 { background: #4a3600; color: #f5c518; }
+  .wdc-5 { background: var(--primary); color: #000; }
+  .week-day-cell.today { box-shadow: 0 0 0 2px var(--primary), 0 0 0 4px #111; }
+
+  /* バッジ */
+  .badges-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  .badge-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 14px 8px;
+    border-radius: 12px;
+    background: var(--gray-50);
+    border: 2px solid var(--gray-100);
+    transition: all 0.2s;
+  }
+  .badge-item.earned {
+    background: linear-gradient(135deg, #1e1600 0%, #2a2000 100%);
+    border-color: var(--primary);
+    box-shadow: 0 2px 12px rgba(245,197,24,0.2);
+  }
+  .badge-icon { font-size: 32px; filter: grayscale(1) opacity(0.3); }
+  .badge-item.earned .badge-icon { filter: none; }
+  .badge-name { font-size: 11px; font-weight: 700; color: var(--gray-500); text-align: center; line-height: 1.3; }
+  .badge-item.earned .badge-name { color: var(--gray-700); }
+
+  /* 試験日設定 */
+  .exam-setting-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .exam-setting-row label { font-size: var(--font-sm); font-weight: 600; color: var(--gray-700); white-space: nowrap; }
+  .exam-date-input {
+    border: 2px solid var(--gray-200);
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: var(--font-base);
+    color: var(--gray-900);
+    background: var(--gray-100);
+    outline: none;
+    flex: 1;
+    min-width: 160px;
+    min-height: var(--tap);
+    font-family: inherit;
+    transition: border-color 0.15s;
+  }
+  .exam-date-input:focus { border-color: var(--primary); }
+  .exam-save-btn {
+    background: var(--primary);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    padding: 0 20px;
+    font-size: var(--font-base);
+    font-weight: 700;
+    cursor: pointer;
+    min-height: var(--tap);
+    transition: background 0.15s;
+  }
+  .exam-save-btn:active { background: var(--primary-dark); }
+
+  /* 通知設定 */
+  .notify-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--gray-100);
+  }
+  .notify-row:last-child { border-bottom: none; padding-bottom: 0; }
+  .notify-label { font-size: var(--font-base); font-weight: 600; color: var(--gray-700); }
+  .notify-sub { font-size: var(--font-sm); color: var(--gray-500); margin-top: 2px; }
+  .toggle-switch {
+    position: relative;
+    width: 52px;
+    height: 30px;
+    flex-shrink: 0;
+  }
+  .toggle-switch input { opacity: 0; width: 0; height: 0; }
+  .toggle-slider {
+    position: absolute;
+    inset: 0;
+    background: var(--gray-300);
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .toggle-slider::before {
+    content: '';
+    position: absolute;
+    width: 22px; height: 22px;
+    left: 4px; top: 4px;
+    background: white;
+    border-radius: 50%;
+    transition: transform 0.2s;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+  }
+  .toggle-switch input:checked + .toggle-slider { background: var(--primary); }
+  .toggle-switch input:checked + .toggle-slider::before { transform: translateX(22px); }
+
+  /* ボトムナビ */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: #111111;
+    border-top: 1px solid var(--gray-200);
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    z-index: 100;
+    padding-bottom: env(safe-area-inset-bottom);
+    box-shadow: 0 -4px 16px rgba(0,0,0,0.06);
+  }
+  .nav-btn {
+    background: none;
+    border: none;
+    padding: 10px 4px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    color: var(--gray-400);
+    min-height: 60px;
+    transition: color 0.15s;
+  }
+  .nav-btn.active { color: var(--primary); }
+  .nav-btn .nav-icon { font-size: 24px; line-height: 1; }
+  .nav-btn .nav-label { font-size: 10px; font-weight: 700; letter-spacing: 0.02em; }
+
+  /* Toast通知 */
+  .toast {
+    position: fixed;
+    top: 80px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-20px);
+    background: var(--gray-900);
+    color: white;
+    padding: 12px 20px;
+    border-radius: 12px;
+    font-size: var(--font-sm);
+    font-weight: 600;
+    opacity: 0;
+    transition: opacity 0.25s, transform 0.25s;
+    z-index: 200;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* 爆発モーダル */
+  .explosion-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.88);
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: overlayIn 0.15s ease;
+  }
+  @keyframes overlayIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  .explosion-card {
+    background: white;
+    border-radius: 24px;
+    padding: 36px 28px 28px;
+    text-align: center;
+    max-width: 310px;
+    width: 88%;
+    animation: bangIn 0.45s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+  }
+  @keyframes bangIn {
+    0%   { transform: scale(0.2) rotate(-12deg); opacity: 0; }
+    55%  { transform: scale(1.18) rotate(4deg); opacity: 1; }
+    75%  { transform: scale(0.93) rotate(-2deg); }
+    100% { transform: scale(1) rotate(0); }
+  }
+  .explosion-emoji {
+    font-size: 72px;
+    line-height: 1;
+    display: block;
+    margin-bottom: 12px;
+    animation: emojiShake 0.6s ease 0.45s both;
+  }
+  @keyframes emojiShake {
+    0%,100% { transform: rotate(0); }
+    20% { transform: rotate(-15deg) scale(1.2); }
+    40% { transform: rotate(15deg) scale(1.2); }
+    60% { transform: rotate(-10deg); }
+    80% { transform: rotate(8deg); }
+  }
+  .explosion-title {
+    font-size: 22px;
+    font-weight: 900;
+    color: #dc2626;
+    margin-bottom: 10px;
+    line-height: 1.3;
+  }
+  .explosion-sub {
+    font-size: 14px;
+    color: #6b7280;
+    margin-bottom: 24px;
+    line-height: 1.6;
+  }
+  .explosion-close {
+    background: #dc2626;
+    color: white;
+    border: none;
+    border-radius: 12px;
+    padding: 14px 32px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    width: 100%;
+    min-height: 48px;
+  }
+
+  /* 統計ページ */
+  .stats-summary {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .stat-card {
+    background: white;
+    border-radius: var(--radius);
+    padding: 16px 12px;
+    text-align: center;
+    box-shadow: var(--shadow);
+  }
+  .stat-number { font-size: var(--font-xl); font-weight: 900; color: var(--primary); line-height: 1; }
+  .stat-unit { font-size: 11px; font-weight: 600; color: var(--gray-500); }
+  .stat-label { font-size: 11px; color: var(--gray-500); margin-top: 4px; }
+
+  /* 設定ページ */
+  .setting-section-title {
+    font-size: var(--font-sm);
+    font-weight: 700;
+    color: var(--gray-500);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin: 20px 0 8px;
+  }
+  .setting-section-title:first-child { margin-top: 0; }
+  .setting-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 18px;
+    background: white;
+    border-radius: 0;
+    border-bottom: 1px solid var(--gray-100);
+    min-height: var(--tap);
+    gap: 12px;
+  }
+  .setting-row:first-of-type { border-radius: var(--radius) var(--radius) 0 0; }
+  .setting-row:last-of-type { border-radius: 0 0 var(--radius) var(--radius); border-bottom: none; }
+  .setting-row:only-child { border-radius: var(--radius); border-bottom: none; }
+  .setting-label { font-size: var(--font-base); color: var(--gray-900); }
+  .setting-value { font-size: var(--font-sm); color: var(--gray-500); }
+
+  /* アニメーション */
+  @keyframes pop {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.15); }
+    100% { transform: scale(1); }
+  }
+  .pop { animation: pop 0.3s ease; }
+
+  .empty-state {
+    text-align: center;
+    color: var(--gray-400);
+    padding: 24px 0;
+    font-size: var(--font-sm);
+  }
+  .empty-state .icon { font-size: 40px; margin-bottom: 8px; }
+
+  /* 達成メッセージ */
+  .achievement-msg {
+    background: linear-gradient(135deg, var(--success-light) 0%, #bbf7d0 100%);
+    border: 2px solid var(--success);
+    border-radius: var(--radius);
+    padding: 14px 18px;
+    margin-bottom: 14px;
+    display: none;
+  }
+  .achievement-msg.show { display: flex; align-items: center; gap: 12px; }
+  .achievement-msg .ach-icon { font-size: 32px; }
+  .achievement-msg .ach-text { font-size: var(--font-sm); font-weight: 700; color: var(--success); }
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <h1>合格スケジューラー</h1>
+  <div class="subtitle" id="headerSubtitle">毎日の勉強を記録して合格へ</div>
+  <div class="exam-countdown" id="examCountdown" style="display:none;"></div>
+</header>
+
+<div class="toast" id="toast"></div>
+
+<!-- ホーム -->
+<div class="page active" id="page-home">
+  <!-- 昨日のリマインド -->
+  <div class="yesterday-remind" id="yesterdayRemind" style="display:none;">
+    <div class="remind-title">📋 昨日の記録</div>
+    <div id="yesterdayContent"></div>
+  </div>
+
+  <!-- 達成メッセージ -->
+  <div class="achievement-msg" id="achievementMsg">
+    <div class="ach-icon">🎉</div>
+    <div class="ach-text" id="achievementText"></div>
+  </div>
+
+  <!-- ストリーク -->
+  <div class="streak-block">
+    <div>
+      <div class="streak-number" id="streakCount">0</div>
+      <div class="streak-label">日連続学習中 🔥</div>
+    </div>
+    <button class="streak-freeze-btn" onclick="useStreakFreeze()" id="freezeBtn">
+      🧊 お休み<br>保護ボタン<br><span id="freezeCount" style="font-size:11px;">残り3回</span>
+    </button>
+  </div>
+
+  <!-- 週次目標進捗 -->
+  <div class="card">
+    <div class="card-title"><span class="icon">🎯</span>今週の目標</div>
+    <div class="goal-progress-wrap">
+      <div class="goal-label-row">
+        <span class="goal-label">学習時間</span>
+        <span class="goal-value"><span id="weeklyActual">0</span>h / <span id="weeklyGoal">10</span>h</span>
+      </div>
+      <div class="progress-bar-bg">
+        <div class="progress-bar-fill" id="weeklyBar" style="width:0%"></div>
+      </div>
+    </div>
+    <div class="goal-set-row">
+      <label for="goalInput">週の目標</label>
+      <input type="number" id="goalInput" class="goal-input" value="10" min="1" max="100" inputmode="numeric">
+      <span style="font-size:var(--font-sm);color:var(--gray-500);">時間</span>
+      <button class="goal-save-btn" onclick="saveGoal()">保存</button>
+    </div>
+  </div>
+
+  <!-- 今日の記録 -->
+  <div class="card">
+    <div class="card-title"><span class="icon">✏️</span>今日の学習を記録</div>
+    <!-- カテゴリタブ -->
+    <div class="category-tabs" id="categoryTabs"></div>
+    <!-- 細かいテーマ -->
+    <div class="topic-grid" id="topicGrid"></div>
+    <!-- 選択中表示 -->
+    <div class="selected-topic-display" id="selectedTopicDisplay">選択中: <strong id="selectedTopicText">権利関係 ＞ 意思表示</strong></div>
+    <div class="time-input-row">
+      <label>時間</label>
+      <div class="time-stepper">
+        <button class="step-btn" onclick="stepTime(-0.5)" aria-label="30分減らす">−</button>
+        <span class="step-value" id="timeValue">1.0</span>
+        <button class="step-btn" onclick="stepTime(0.5)" aria-label="30分増やす">＋</button>
+      </div>
+      <span class="unit-label">時間</span>
+    </div>
+    <textarea id="memoInput" class="memo-input" placeholder="一言メモ（任意）：今日勉強した内容など" rows="2"></textarea>
+    <button class="record-btn" onclick="addRecord()">
+      <span>💾</span> 記録する
+    </button>
+  </div>
+
+  <!-- 今日のログ -->
+  <div class="card">
+    <div class="card-title"><span class="icon">📝</span>今日の記録</div>
+    <div id="todayTotal" style="font-size:var(--font-lg);font-weight:700;color:var(--primary);margin-bottom:12px;">合計: 0時間</div>
+    <ul class="log-list" id="logList">
+      <div class="empty-state"><div class="icon">📖</div>まだ記録がありません</div>
+    </ul>
+  </div>
+</div>
+
+<!-- 統計 -->
+<div class="page" id="page-stats">
+  <div class="stats-summary">
+    <div class="stat-card">
+      <div class="stat-number" id="statTotal">0</div>
+      <div class="stat-unit">時間</div>
+      <div class="stat-label">累計学習</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-number" id="statDays">0</div>
+      <div class="stat-unit">日</div>
+      <div class="stat-label">学習日数</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-number" id="statAvg">0</div>
+      <div class="stat-unit">h/日</div>
+      <div class="stat-label">平均学習</div>
+    </div>
+  </div>
+
+  <!-- 週間カレンダー -->
+  <div class="card">
+    <div class="card-title"><span class="icon">📅</span>直近7日間</div>
+    <div class="week-grid" id="weekGrid"></div>
+    <div style="display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap;">
+      <span style="font-size:11px;color:var(--gray-500);">少ない</span>
+      <div style="display:flex;gap:4px;">
+        <div style="width:14px;height:14px;border-radius:3px;background:var(--gray-100)"></div>
+        <div style="width:14px;height:14px;border-radius:3px;background:#bfdbfe"></div>
+        <div style="width:14px;height:14px;border-radius:3px;background:#60a5fa"></div>
+        <div style="width:14px;height:14px;border-radius:3px;background:var(--primary)"></div>
+        <div style="width:14px;height:14px;border-radius:3px;background:var(--primary-dark)"></div>
+      </div>
+      <span style="font-size:11px;color:var(--gray-500);">多い</span>
+    </div>
+  </div>
+
+  <!-- 科目別 -->
+  <div class="card">
+    <div class="card-title"><span class="icon">📊</span>科目別学習時間（累計）</div>
+    <div class="subject-bars" id="subjectBars"></div>
+  </div>
+
+  <!-- バッジ -->
+  <div class="card">
+    <div class="card-title"><span class="icon">🏆</span>獲得バッジ</div>
+    <div class="badges-grid" id="badgesGrid"></div>
+  </div>
+</div>
+
+<!-- 試験設定 -->
+<div class="page" id="page-exam">
+  <div class="card">
+    <div class="card-title"><span class="icon">🗓️</span>試験日設定</div>
+    <div class="exam-setting-row">
+      <label for="examDateInput">試験日</label>
+      <input type="date" id="examDateInput" class="exam-date-input">
+      <button class="exam-save-btn" onclick="saveExamDate()">設定</button>
+    </div>
+    <div id="countdownDetail" style="margin-top:16px;font-size:var(--font-base);color:var(--gray-700);"></div>
+  </div>
+
+  <!-- 週間通知設定 -->
+  <div class="card">
+    <div class="card-title"><span class="icon">🔔</span>リマインド設定</div>
+    <div class="notify-row">
+      <div>
+        <div class="notify-label">朝のやる気通知</div>
+        <div class="notify-sub">毎朝8:00に今日の目標をお知らせ</div>
+      </div>
+      <label class="toggle-switch">
+        <input type="checkbox" id="morningNotify" onchange="saveNotifySetting()">
+        <span class="toggle-slider"></span>
+      </label>
+    </div>
+    <div class="notify-row">
+      <div>
+        <div class="notify-label">夜の振り返り通知</div>
+        <div class="notify-sub">毎晩21:00に今日の学習を確認</div>
+      </div>
+      <label class="toggle-switch">
+        <input type="checkbox" id="eveningNotify" onchange="saveNotifySetting()">
+        <span class="toggle-slider"></span>
+      </label>
+    </div>
+    <div class="notify-row">
+      <div>
+        <div class="notify-label">ストリーク危機アラート</div>
+        <div class="notify-sub">連続記録が途切れそうな時にお知らせ</div>
+      </div>
+      <label class="toggle-switch">
+        <input type="checkbox" id="streakNotify" checked onchange="saveNotifySetting()">
+        <span class="toggle-slider"></span>
+      </label>
+    </div>
+    <p style="font-size:11px;color:var(--gray-400);margin-top:12px;">※ブラウザの通知許可が必要です</p>
+  </div>
+
+  <!-- 科目カスタマイズ -->
+  <div class="card">
+    <div class="card-title"><span class="icon">📚</span>学習科目</div>
+    <p style="font-size:var(--font-sm);color:var(--gray-500);margin-bottom:12px;">宅建試験の出題科目（デフォルト設定）</p>
+    <div id="subjectList" style="display:flex;flex-wrap:wrap;gap:8px;">
+      <span style="background:var(--primary-light);color:var(--primary-dark);border-radius:8px;padding:6px 12px;font-size:var(--font-sm);font-weight:600;">権利関係（25テーマ）</span>
+      <span style="background:#dcfce7;color:#14532d;border-radius:8px;padding:6px 12px;font-size:var(--font-sm);font-weight:600;">宅建業法（20テーマ）</span>
+      <span style="background:#ede9fe;color:#5b21b6;border-radius:8px;padding:6px 12px;font-size:var(--font-sm);font-weight:600;">法令上の制限（9テーマ）</span>
+      <span style="background:#fef3c7;color:#78350f;border-radius:8px;padding:6px 12px;font-size:var(--font-sm);font-weight:600;">税・価格（6テーマ）</span>
+      <span style="background:#fee2e2;color:#7f1d1d;border-radius:8px;padding:6px 12px;font-size:var(--font-sm);font-weight:600;">5点免除（4テーマ）</span>
+      <span style="background:var(--gray-100);color:var(--gray-700);border-radius:8px;padding:6px 12px;font-size:var(--font-sm);font-weight:600;">模試・総合（3テーマ）</span>
+    </div>
+  </div>
+</div>
+
+<!-- 設定 -->
+<div class="page" id="page-settings">
+  <p class="setting-section-title">データ管理</p>
+  <div>
+    <div class="setting-row" style="border-radius:var(--radius) var(--radius) 0 0;">
+      <span class="setting-label">データエクスポート</span>
+      <button onclick="exportData()" style="background:var(--primary-light);color:var(--primary-dark);border:none;border-radius:8px;padding:8px 14px;font-size:var(--font-sm);font-weight:600;cursor:pointer;min-height:40px;">CSV出力</button>
+    </div>
+    <div class="setting-row" style="border-radius:0 0 var(--radius) var(--radius);">
+      <span class="setting-label">全データをリセット</span>
+      <button onclick="resetAllData()" style="background:var(--danger-light);color:var(--danger);border:none;border-radius:8px;padding:8px 14px;font-size:var(--font-sm);font-weight:600;cursor:pointer;min-height:40px;">リセット</button>
+    </div>
+  </div>
+
+  <p class="setting-section-title">アプリ情報</p>
+  <div>
+    <div class="setting-row" style="border-radius:var(--radius) var(--radius) 0 0;">
+      <span class="setting-label">バージョン</span>
+      <span class="setting-value">1.0.0</span>
+    </div>
+    <div class="setting-row">
+      <span class="setting-label">作成者</span>
+      <span class="setting-value">こざりえ先生</span>
+    </div>
+    <div class="setting-row" style="border-radius:0 0 var(--radius) var(--radius);">
+      <span class="setting-label">対応試験</span>
+      <span class="setting-value">宅建士・各種資格</span>
+    </div>
+  </div>
+</div>
+
+<!-- ボトムナビ -->
+<nav class="bottom-nav" role="navigation" aria-label="メインメニュー">
+  <button class="nav-btn active" onclick="showPage('home',this)" aria-label="ホーム">
+    <span class="nav-icon">🏠</span>
+    <span class="nav-label">ホーム</span>
+  </button>
+  <button class="nav-btn" onclick="showPage('stats',this)" aria-label="統計">
+    <span class="nav-icon">📊</span>
+    <span class="nav-label">統計</span>
+  </button>
+  <button class="nav-btn" onclick="showPage('exam',this)" aria-label="試験設定">
+    <span class="nav-icon">🗓️</span>
+    <span class="nav-label">試験</span>
+  </button>
+  <button class="nav-btn" onclick="showPage('settings',this)" aria-label="設定">
+    <span class="nav-icon">⚙️</span>
+    <span class="nav-label">設定</span>
+  </button>
+</nav>
+
+<script>
+// ======= State =======
+let state = {
+  records: {},      // { "2026-04-26": [{subject, time, memo, id}] }
+  streak: 0,
+  freezes: 3,
+  weeklyGoal: 10,
+  examDate: null,
+  lastStudiedDate: null,
+  notify: { morning: false, evening: false, streak: true },
+  badges: {},
+  topicStamps: {},  // { "カテゴリ:テーマ": "review" | "perfect" }
+};
+
+// ======= Init =======
+function init() {
+  loadState();
+  calcStreak();
+  renderAll();
+  showYesterdayRemind();
+  updateExamCountdown();
+  requestNotifyPermission();
+}
+
+// ======= Storage =======
+function saveState() {
+  try { localStorage.setItem('gk_state', JSON.stringify(state)); } catch(e) {}
+}
+function loadState() {
+  try {
+    const s = localStorage.getItem('gk_state');
+    if (s) {
+      const parsed = JSON.parse(s);
+      state = { ...state, ...parsed };
+    }
+  } catch(e) {}
+}
+
+// ======= Date helpers =======
+function today() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+function dateLabel(dateStr) {
+  const d = new Date(dateStr + 'T00:00:00');
+  return (d.getMonth()+1) + '/' + d.getDate();
+}
+function dayOfWeek(dateStr) {
+  const d = new Date(dateStr + 'T00:00:00');
+  return ['日','月','火','水','木','金','土'][d.getDay()];
+}
+function addDays(dateStr, n) {
+  const d = new Date(dateStr + 'T00:00:00');
+  d.setDate(d.getDate() + n);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+// ======= Streak =======
+function calcStreak() {
+  const t = today();
+  const dates = Object.keys(state.records).filter(d => (state.records[d]||[]).length > 0).sort();
+  if (dates.length === 0) { state.streak = 0; return; }
+  let streak = 0;
+  let check = t;
+  // count backwards
+  for (let i = 0; i < 365; i++) {
+    const d = addDays(t, -i);
+    if (state.records[d] && state.records[d].length > 0) {
+      streak++;
+    } else if (i > 0) {
+      break;
+    }
+  }
+  state.streak = streak;
+}
+
+function showExplosionModal() {
+  const el = document.createElement('div');
+  el.className = 'explosion-overlay';
+  el.innerHTML = `
+    <div class="explosion-card">
+      <span class="explosion-emoji">💥</span>
+      <div class="explosion-title">お休み保護<br>使い切った！！</div>
+      <div class="explosion-sub">もう守ってくれるものはない…<br>あとは自分の根性だけ！！<br>毎日続けるしかないぞ🔥</div>
+      <button class="explosion-close" onclick="this.closest('.explosion-overlay').remove()">わかった、頑張る！</button>
+    </div>`;
+  document.body.appendChild(el);
+}
+
+function useStreakFreeze() {
+  if (state.freezes <= 0) { showToast('💥 お休み保護はもうないぞ！'); return; }
+  const t = today();
+  const y = addDays(t, -1);
+  if (!state.records[y] || state.records[y].length === 0) {
+    if (!state.records[y]) state.records[y] = [];
+    state.records[y].push({ subject: '🧊お休み保護', time: 0, memo: 'お休み保護を使用', id: Date.now() });
+    state.freezes--;
+    calcStreak();
+    renderAll();
+    saveState();
+    if (state.freezes === 0) {
+      setTimeout(showExplosionModal, 300);
+    } else {
+      showToast('❄️ お休み保護を使いました！連続記録を守りました');
+    }
+  } else {
+    showToast('昨日はすでに記録があります');
+  }
+}
+
+// ======= 宅建テーマデータ =======
+const TOPICS = {
+  '権利関係': [
+    '契約の成立','制限行為能力者','意思表示','代理','債務不履行','解除','危険負担',
+    '契約不適合責任','抵当権','連帯債務・保証・連帯保証','物権変動','不動産登記法',
+    '債権譲渡等','弁済・相殺','賃貸借契約','借地権(借地借家法)','借家権(借地借家法)',
+    '委任','請負','贈与','時効','相続','不法行為','所有権と共有','区分所有法'
+  ],
+  '宅建業法': [
+    '宅建業とは','免許①','免許②','宅地建物取引士①','宅地建物取引士②',
+    '営業保証金','保証協会','広告や契約の注意事項','事務所等','業務を行うときのモラル',
+    '媒介契約書','35条書面','37条書面','８種制限①','８種制限②','８種制限③',
+    '報酬（売買）','報酬（貸借）','監督・罰則','住宅瑕疵担保履行法'
+  ],
+  '法令上の制限': [
+    '都市計画法①','都市計画法②','開発行為',
+    '建築基準法①','建築基準法②',
+    '国土利用計画法','農地法','土地区画整理法','盛土法'
+  ],
+  '税・価格': [
+    '地方税（固定資産税・不動産取得税）','国税（所得税）','国税（印紙税）',
+    '国税（登録免許税・贈与税）','不動産鑑定評価基準','地価公示'
+  ],
+  '5点免除': [
+    '5点免除①（住宅金融支援機構）','5点免除②（景品表示法）',
+    '5点免除③（土地）','5点免除④（建物）'
+  ],
+  '模試・総合': ['模試','総合復習','弱点克服'],
+};
+const CATEGORY_LABELS = Object.keys(TOPICS);
+
+// ======= Record =======
+let selectedCategory = '権利関係';
+let selectedTopics = new Set(['意思表示']);
+let currentTime = 1.0;
+
+function getSelectedLabel() {
+  const arr = [...selectedTopics];
+  return arr.length === 1
+    ? selectedCategory + ' ＞ ' + arr[0]
+    : selectedCategory + ' ＞ ' + arr.join('・');
+}
+
+function renderCategoryTabs() {
+  const tabs = document.getElementById('categoryTabs');
+  tabs.innerHTML = CATEGORY_LABELS.map(cat => `
+    <button class="cat-tab${cat === selectedCategory ? ' active' : ''}" onclick="selectCategory('${cat}')">${cat}</button>
+  `).join('');
+}
+
+function getStudiedTopics() {
+  const studied = new Set();
+  Object.values(state.records).forEach(recs => {
+    recs.forEach(r => {
+      if (r.time > 0) {
+        // 複数テーマ記録（「権利関係 ＞ 意思表示・代理」形式）を分解
+        const prefix = r.subject.split(' ＞ ')[0];
+        const topicPart = r.subject.split(' ＞ ')[1] || '';
+        topicPart.split('・').forEach(t => studied.add(prefix + ' ＞ ' + t));
+      }
+    });
+  });
+  return studied;
+}
+
+function renderTopicGrid() {
+  const grid = document.getElementById('topicGrid');
+  const topics = TOPICS[selectedCategory] || [];
+  const studied = getStudiedTopics();
+  const stamps = state.topicStamps || {};
+  grid.innerHTML = topics.map(t => {
+    const full = selectedCategory + ' ＞ ' + t;
+    const isActive = selectedTopics.has(t);
+    const isDone = studied.has(full);
+    const stamp = stamps[selectedCategory + ':' + t] || null;
+    const stampIcon = stamp === 'review' ? '👁️' : stamp === 'perfect' ? '🌸' : '+';
+    const stampClass = stamp ? 'stamp-' + stamp : 'stamp-empty';
+    const cls = ['topic-chip', isActive ? 'active' : '', isDone ? 'done' : ''].filter(Boolean).join(' ');
+    return `<button class="${cls}" onclick="toggleTopic('${t}')"><span class="chip-stamp ${stampClass}" onclick="event.stopPropagation();cycleStamp('${selectedCategory}','${t}')">${stampIcon}</span>${t}</button>`;
+  }).join('');
+}
+
+function cycleStamp(cat, topic) {
+  if (!state.topicStamps) state.topicStamps = {};
+  const key = cat + ':' + topic;
+  const cur = state.topicStamps[key] || null;
+  if (!cur) state.topicStamps[key] = 'review';
+  else if (cur === 'review') state.topicStamps[key] = 'perfect';
+  else delete state.topicStamps[key];
+  saveState();
+  renderTopicGrid();
+}
+
+function selectCategory(cat) {
+  selectedCategory = cat;
+  selectedTopics = new Set([TOPICS[cat][0]]);
+  renderCategoryTabs();
+  renderTopicGrid();
+  updateSelectedDisplay();
+}
+
+function toggleTopic(topic) {
+  if (selectedTopics.has(topic)) {
+    if (selectedTopics.size > 1) selectedTopics.delete(topic);
+  } else {
+    selectedTopics.add(topic);
+  }
+  renderTopicGrid();
+  updateSelectedDisplay();
+}
+
+function updateSelectedDisplay() {
+  document.getElementById('selectedTopicText').textContent = getSelectedLabel();
+}
+
+function stepTime(delta) {
+  currentTime = Math.max(0.5, Math.min(12, currentTime + delta));
+  document.getElementById('timeValue').textContent = currentTime.toFixed(1);
+}
+
+function addRecord() {
+  const memo = document.getElementById('memoInput').value.trim();
+  const t = today();
+  if (!state.records[t]) state.records[t] = [];
+  const label = getSelectedLabel();
+  const rec = { subject: label, time: currentTime, memo, id: Date.now() };
+  state.records[t].push(rec);
+  state.lastStudiedDate = t;
+  calcStreak();
+  checkBadges();
+  renderAll();
+  saveState();
+  document.getElementById('memoInput').value = '';
+  const count = selectedTopics.size;
+  showToast('✅ 記録しました！ ' + (count > 1 ? count + 'テーマ ' : '') + currentTime + 'h');
+  selectedTopics = new Set([TOPICS[selectedCategory][0]]);
+  renderTopicGrid();
+  updateSelectedDisplay();
+}
+
+function deleteRecord(id) {
+  const t = today();
+  state.records[t] = (state.records[t] || []).filter(r => r.id !== id);
+  calcStreak();
+  renderAll();
+  saveState();
+}
+
+// ======= Goal =======
+function saveGoal() {
+  const v = parseFloat(document.getElementById('goalInput').value) || 10;
+  state.weeklyGoal = Math.max(1, Math.min(100, v));
+  renderWeeklyGoal();
+  saveState();
+  showToast('🎯 目標を ' + state.weeklyGoal + 'h に設定しました');
+}
+
+function getWeeklyHours() {
+  const t = today();
+  let total = 0;
+  for (let i = 0; i < 7; i++) {
+    const d = addDays(t, -i);
+    (state.records[d] || []).forEach(r => { total += r.time; });
+  }
+  return Math.round(total * 10) / 10;
+}
+
+// ======= Render =======
+function renderAll() {
+  renderStreak();
+  renderWeeklyGoal();
+  renderTodayLog();
+  renderStats();
+  renderWeekGrid();
+  renderSubjectBars();
+  renderBadges();
+  renderTopicGrid();
+}
+
+function renderStreak() {
+  document.getElementById('streakCount').textContent = state.streak;
+  document.getElementById('freezeCount').textContent = '残り' + state.freezes + '回';
+}
+
+function renderWeeklyGoal() {
+  const actual = getWeeklyHours();
+  document.getElementById('weeklyActual').textContent = actual;
+  document.getElementById('weeklyGoal').textContent = state.weeklyGoal;
+  document.getElementById('goalInput').value = state.weeklyGoal;
+  const pct = Math.min(100, (actual / state.weeklyGoal) * 100);
+  const bar = document.getElementById('weeklyBar');
+  bar.style.width = pct + '%';
+  bar.classList.toggle('over', actual >= state.weeklyGoal);
+}
+
+function renderTodayLog() {
+  const t = today();
+  const recs = state.records[t] || [];
+  const list = document.getElementById('logList');
+  const total = recs.reduce((s, r) => s + r.time, 0);
+  document.getElementById('todayTotal').textContent = '合計: ' + Math.round(total * 10) / 10 + '時間';
+  if (recs.length === 0) {
+    list.innerHTML = '<div class="empty-state"><div class="icon">📖</div>まだ記録がありません</div>';
+    return;
+  }
+  list.innerHTML = recs.map(r => `
+    <li class="log-item">
+      <span class="log-subject-badge">${r.subject}</span>
+      <span class="log-time">${r.time}h</span>
+      <span class="log-memo">${r.memo || ''}</span>
+      <button class="log-delete" onclick="deleteRecord(${r.id})" aria-label="削除">✕</button>
+    </li>
+  `).join('');
+}
+
+function renderStats() {
+  const allDates = Object.keys(state.records).filter(d => (state.records[d]||[]).filter(r=>r.time>0).length > 0);
+  const total = allDates.reduce((s, d) => s + state.records[d].reduce((ss, r) => ss + r.time, 0), 0);
+  const days = allDates.length;
+  const avg = days > 0 ? Math.round(total / days * 10) / 10 : 0;
+  document.getElementById('statTotal').textContent = Math.round(total * 10) / 10;
+  document.getElementById('statDays').textContent = days;
+  document.getElementById('statAvg').textContent = avg;
+}
+
+function renderWeekGrid() {
+  const t = today();
+  const grid = document.getElementById('weekGrid');
+  const days = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = addDays(t, -i);
+    const hrs = (state.records[d] || []).reduce((s, r) => s + r.time, 0);
+    days.push({ d, hrs, isToday: d === t });
+  }
+  grid.innerHTML = days.map(({ d, hrs, isToday }) => {
+    const level = hrs === 0 ? 0 : hrs < 1 ? 1 : hrs < 2 ? 2 : hrs < 3 ? 3 : hrs < 5 ? 4 : 5;
+    return `<div class="week-day">
+      <div class="week-day-label">${dayOfWeek(d)}</div>
+      <div class="week-day-cell wdc-${level}${isToday ? ' today' : ''}" title="${dateLabel(d)}: ${hrs}h">${hrs > 0 ? hrs + 'h' : ''}</div>
+    </div>`;
+  }).join('');
+}
+
+const SUBJECT_COLORS = {
+  '権利関係': '#3b82f6',
+  '宅建業法': '#10b981',
+  '法令上の制限': '#8b5cf6',
+  '税・価格': '#f59e0b',
+  '5点免除': '#ef4444',
+  '模試・総合': '#6b7280',
+};
+
+function renderSubjectBars() {
+  // カテゴリ別に集計（「権利関係 ＞ 意思表示」→「権利関係」で集約）
+  const totals = {};
+  CATEGORY_LABELS.forEach(c => { totals[c] = 0; });
+  Object.values(state.records).forEach(recs => {
+    recs.forEach(r => {
+      const cat = r.subject.split(' ＞ ')[0];
+      if (totals[cat] !== undefined) totals[cat] += r.time;
+    });
+  });
+  const max = Math.max(...Object.values(totals), 1);
+  const container = document.getElementById('subjectBars');
+  container.innerHTML = CATEGORY_LABELS.map(s => `
+    <div class="subject-bar-row">
+      <div class="subject-bar-name" style="font-size:12px;">${s}</div>
+      <div class="subject-bar-track">
+        <div class="subject-bar-fill" style="width:${(totals[s]/max*100)}%;background:${SUBJECT_COLORS[s]||'#3b82f6'}"></div>
+      </div>
+      <div class="subject-bar-hours">${Math.round(totals[s]*10)/10}h</div>
+    </div>
+  `).join('');
+}
+
+const BADGES_DEF = [
+  { id: 'first', icon: '🌱', name: '学習スタート', cond: (s) => Object.keys(s.records).some(d => (s.records[d]||[]).length > 0) },
+  { id: 'streak3', icon: '🔥', name: '3日連続', cond: (s) => s.streak >= 3 },
+  { id: 'streak7', icon: '⚡', name: '7日連続', cond: (s) => s.streak >= 7 },
+  { id: 'streak30', icon: '💎', name: '30日連続', cond: (s) => s.streak >= 30 },
+  { id: 'hours10', icon: '📚', name: '10時間突破', cond: (s) => Object.values(s.records).flat().reduce((a,r)=>a+r.time,0) >= 10 },
+  { id: 'hours50', icon: '🎓', name: '50時間達成', cond: (s) => Object.values(s.records).flat().reduce((a,r)=>a+r.time,0) >= 50 },
+  { id: 'hours100', icon: '🏆', name: '100時間！', cond: (s) => Object.values(s.records).flat().reduce((a,r)=>a+r.time,0) >= 100 },
+  { id: 'allsubjects', icon: '🌈', name: '全科目制覇', cond: (s) => {
+    const cats = new Set(Object.values(s.records).flat().map(r=>r.subject.split(' ＞ ')[0]));
+    return ['権利関係','宅建業法','法令上の制限','税・価格','5点免除'].every(c=>cats.has(c));
+  }},
+  { id: 'goalmet', icon: '🎯', name: '週目標達成', cond: (s) => {
+    const t = today(); let sum = 0;
+    for(let i=0;i<7;i++){const d=addDays(t,-i);sum+=(s.records[d]||[]).reduce((a,r)=>a+r.time,0);}
+    return sum >= s.weeklyGoal;
+  }},
+];
+
+function checkBadges() {
+  let newBadge = null;
+  BADGES_DEF.forEach(b => {
+    if (!state.badges[b.id] && b.cond(state)) {
+      state.badges[b.id] = true;
+      newBadge = b;
+    }
+  });
+  if (newBadge) {
+    document.getElementById('achievementMsg').classList.add('show');
+    document.getElementById('achievementText').textContent = newBadge.icon + ' バッジ獲得！「' + newBadge.name + '」';
+    setTimeout(() => document.getElementById('achievementMsg').classList.remove('show'), 4000);
+  }
+}
+
+function renderBadges() {
+  const grid = document.getElementById('badgesGrid');
+  grid.innerHTML = BADGES_DEF.map(b => `
+    <div class="badge-item ${state.badges[b.id] ? 'earned' : ''}">
+      <div class="badge-icon">${b.icon}</div>
+      <div class="badge-name">${b.name}</div>
+    </div>
+  `).join('');
+}
+
+// ======= Yesterday Remind =======
+function showYesterdayRemind() {
+  const y = addDays(today(), -1);
+  const recs = state.records[y] || [];
+  const remind = document.getElementById('yesterdayRemind');
+  if (recs.length === 0) { remind.style.display = 'none'; return; }
+  const total = recs.reduce((s, r) => s + r.time, 0);
+  const subjects = [...new Set(recs.map(r => r.subject))].join('・');
+  document.getElementById('yesterdayContent').innerHTML = `
+    <strong>${dateLabel(y)}（${dayOfWeek(y)}）</strong>: ${subjects} — 合計 <strong>${Math.round(total*10)/10}時間</strong><br>
+    <span style="font-size:12px;color:var(--gray-500);">今日も継続しましょう！🏃</span>
+  `;
+  remind.style.display = 'block';
+}
+
+// ======= Exam Countdown =======
+function saveExamDate() {
+  const val = document.getElementById('examDateInput').value;
+  if (!val) { showToast('試験日を選択してください'); return; }
+  state.examDate = val;
+  saveState();
+  updateExamCountdown();
+  showToast('📅 試験日を設定しました：' + val);
+}
+
+function updateExamCountdown() {
+  const cd = document.getElementById('examCountdown');
+  const detail = document.getElementById('countdownDetail');
+  if (!state.examDate) { cd.style.display = 'none'; if(detail)detail.textContent=''; return; }
+  const now = new Date();
+  const exam = new Date(state.examDate + 'T00:00:00');
+  const diff = Math.ceil((exam - now) / 86400000);
+  const subtitle = document.getElementById('headerSubtitle');
+  if (diff > 0) {
+    const msg = `試験まであと ${diff} 日！`;
+    cd.textContent = '📅 ' + msg;
+    cd.style.display = 'block';
+    subtitle.textContent = msg;
+    if (detail) detail.innerHTML = `<strong style="color:var(--primary);font-size:1.2em;">${diff}日後</strong>が試験日（${state.examDate}）です。<br>毎日コツコツ続けましょう！`;
+  } else if (diff === 0) {
+    cd.textContent = '🎌 今日が試験日！全力で！';
+    cd.style.display = 'block';
+  } else {
+    cd.textContent = '✅ 試験日を過ぎました。お疲れ様！';
+    cd.style.display = 'block';
+  }
+  if (document.getElementById('examDateInput')) {
+    document.getElementById('examDateInput').value = state.examDate;
+  }
+}
+
+// ======= Notify =======
+function saveNotifySetting() {
+  state.notify.morning = document.getElementById('morningNotify').checked;
+  state.notify.evening = document.getElementById('eveningNotify').checked;
+  state.notify.streak = document.getElementById('streakNotify').checked;
+  saveState();
+  showToast('🔔 通知設定を保存しました');
+}
+
+function requestNotifyPermission() {
+  if ('Notification' in window && Notification.permission === 'default') {
+    setTimeout(() => {
+      Notification.requestPermission();
+    }, 3000);
+  }
+  // Restore checkboxes
+  document.getElementById('morningNotify').checked = state.notify.morning;
+  document.getElementById('eveningNotify').checked = state.notify.evening;
+  document.getElementById('streakNotify').checked = state.notify.streak;
+}
+
+// ======= Export =======
+function exportData() {
+  let csv = 'date,subject,hours,memo\n';
+  Object.keys(state.records).sort().forEach(d => {
+    (state.records[d] || []).forEach(r => {
+      csv += `${d},${r.subject},${r.time},"${(r.memo||'').replace(/"/g,'""')}"\n`;
+    });
+  });
+  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = '学習記録_' + today() + '.csv'; a.click();
+  URL.revokeObjectURL(url);
+  showToast('📥 CSVをダウンロードしました');
+}
+
+function resetAllData() {
+  if (!confirm('全データをリセットしますか？この操作は元に戻せません。')) return;
+  state = { records:{}, streak:0, freezes:3, weeklyGoal:10, examDate:null, lastStudiedDate:null, notify:{morning:false,evening:false,streak:true}, badges:{} };
+  saveState();
+  renderAll();
+  showYesterdayRemind();
+  updateExamCountdown();
+  showToast('🗑️ データをリセットしました');
+}
+
+// ======= Navigation =======
+function showPage(name, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  btn.classList.add('active');
+  window.scrollTo(0, 0);
+  if (name === 'stats') { renderStats(); renderWeekGrid(); renderSubjectBars(); renderBadges(); }
+}
+
+// ======= Toast =======
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ======= Start =======
+// カテゴリタブ・テーマグリッド初期化
+renderCategoryTabs();
+renderTopicGrid();
+init();
+</script>
+</body>
+</html>
